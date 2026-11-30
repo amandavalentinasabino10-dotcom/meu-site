@@ -178,7 +178,37 @@ tr:last-child td{border-bottom:0}
   <section class="page" id="orders">
    <div class="panel">
     <div class="panel-head"><h2>Ordens de serviço e produção</h2><button class="primary" onclick="openModal('order')">+ Nova ordem</button></div>
-    <script type="module">
+    <div class="table-wrap"><table><thead><tr><th>Código</th><th>Descrição</th><th>Material</th><th>Quantidade</th><th>Responsável</th><th>Status</th><th>Ações</th></tr></thead><tbody id="ordersTable"></tbody></table></div>
+   </div>
+  </section>
+
+  <section class="page" id="inventory">
+   <div class="panel">
+    <div class="panel-head"><h2>Inventário de estoque</h2><button class="primary" onclick="openModal('count')">+ Registrar contagem</button></div>
+    <div class="table-wrap"><table><thead><tr><th>Data</th><th>Material</th><th>Estoque no sistema</th><th>Contagem física</th><th>Diferença</th><th>Responsável</th></tr></thead><tbody id="inventoryTable"></tbody></table></div>
+   </div>
+  </section>
+
+  <section class="page" id="employees">
+   <div class="panel">
+    <div class="panel-head"><h2>Equipe e funcionários</h2><button class="primary" onclick="openModal('employee')">+ Novo funcionário</button></div>
+    <div class="table-wrap"><table><thead><tr><th>Matrícula</th><th>Nome</th><th>Cargo</th><th>Setor</th><th>E-mail</th><th>Status</th><th>Ações</th></tr></thead><tbody id="employeesTable"></tbody></table></div>
+   </div>
+  </section>
+ </main>
+</div>
+
+<div class="modal-bg" id="modalBg">
+ <div class="modal">
+  <div class="modal-head"><h2 id="modalTitle">Cadastro</h2><button class="close" onclick="closeModal()">✕</button></div>
+  <form id="modalForm"><div class="form-grid" id="modalFields"></div>
+   <div class="modal-actions"><button type="button" class="secondary" onclick="closeModal()">Cancelar</button><button class="primary" type="submit">Salvar</button></div>
+  </form>
+ </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script type="module">
 import { initializeApp } from "https://gstatic.com";
 import { getAuth, signInAnonymously } from "https://gstatic.com";
 import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc } from "https://gstatic.com";
@@ -341,18 +371,3 @@ function renderDashboard(){
     ['Ordens abertas',orders.filter(o=>o.status!=='Concluída'&&o.status!=='Cancelada').length,'Ordens em andamento ou abertas']
   ].map(x=>`<div class="card"><div class="metric-label">${x[0]}</div><div class="metric">${x[1]}</div><div class="metric-note">${x[2]}</div></div>`).join('');
   $('lowStock').innerHTML=low.length?low.map(m=>`<tr><td>${esc(m.name)}</td><td>${m.qty} ${esc(m.unit)}</td><td>${m.min} ${esc(m.unit)}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">Nenhum alerta de estoque.</td></tr>';
-  $('recentMoves').innerHTML=movements.slice(0,5).map(m=>`<tr><td>${esc(materialName(m.materialId))}</td><td><span class="status ${m.type==='Entrada'?'green':'orange'}">${m.type}</span></td><td>${m.qty}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Sem movimentações.</td></tr>';
-  $('activeOrders').innerHTML=orders.filter(o=>o.status!=='Concluída'&&o.status!=='Cancelada').map(o=>`<tr><td>${esc(o.code)}</td><td>${esc(o.description)}</td><td>${esc(employeeName(o.employeeId))}</td><td><span class="status ${statusClass(o.status)}">${esc(o.status)}</span></td></tr>`).join('')||'<tr><td colspan="4" class="empty">Nenhuma ordem ativa.</td></tr>';
-}
-
-window.renderMaterials = function(){
-  const q=($('materialSearch')?.value||'').toLowerCase();
-  const list=materials.filter(m=>(m.name+' '+m.code+' '+m.category).toLowerCase().includes(q));
-  $('materialsTable').innerHTML=list.map(m=>`<tr>
-  <td>${esc(m.code)}</td><td><b>${esc(m.name)}</b></td><td>${esc(m.category)}</td>
-  <td>${m.qty} ${esc(m.unit)}</td><td>${m.min} ${esc(m.unit)}</td>
-  <td><span class="status ${Number(m.qty)<=Number(m.min)?'red':'green'}">${Number(m.qty)<=Number(m.min)?'Estoque baixo':'Normal'}</span></td>
-  <td><div class="actions"><button class="small-btn" onclick="editItem('material','${m.id}')">Editar</button><button class="small-btn delete" onclick="removeItem('material','${m.id}')">Excluir</button></div></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Nenhum material encontrado.</td></tr>';
-};
-
-function renderMovements(){
